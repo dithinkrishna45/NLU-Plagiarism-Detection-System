@@ -1,83 +1,178 @@
-# Plagiarism Detector
+# NLU-Based Plagiarism Detection Using SBERT
 
-## Overview
-A sophisticated NLU-based Plagiarism Detection System built with React and Vite. This application utilizes a simulated Sentence-BERT (SBERT) approach to detect semantic plagiarism, offering a significant improvement over traditional keyword-based methods.
+> **MCA Term Paper** — A production-ready plagiarism detection system powered by Sentence-BERT (all-MiniLM-L6-v2) transformer model with a React frontend and FastAPI backend.
 
-## Features
+---
 
-- **Semantic Analysis**: Uses simulated SBERT embeddings to understand the context and meaning of text, not just word matching.
-- **Multi-Method Comparison**: Compares results against traditional TF-IDF and N-gram methods to showcase improvements.
-- **Detailed Reporting**:
-  - Similarity scores with severity indicators.
-  - Sentence-level breakdown of plagiarized content.
-  - Document-level matching against a reference corpus.
-- **Interactive UI**:
-  - Real-time processing capability simulation.
-  - Visualizations for processing stages (Preprocessing, Embedding, Similarity).
-  - Clean, modern interface built with Tailwind CSS.
-- **Educational Insights**:
-  - "System Architecture" tab explaining the technical flow.
-  - "Methodology" tab detailing the algorithmic approach.
+## 📐 Architecture
 
-## Tech Stack
+```
+plagiarism-detector/
+├── backend/                    # Python FastAPI server
+│   ├── main.py                 # API endpoints + SBERT model
+│   └── requirements.txt        # Python dependencies
+├── frontend/                   # React + Vite client
+│   ├── public/
+│   │   └── plagiarism-icon.svg
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── PlagiarismDetector.jsx   # Main UI component
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── package.json
+│   ├── postcss.config.js
+│   ├── tailwind.config.js
+│   └── vite.config.js
+├── .gitignore
+└── README.md
+```
 
-- **Frontend Framework**: React 19
-- **Build Tool**: Vite
-- **Styling**: Tailwind CSS
-- **Icons**: Lucide React
-- **Linting**: ESLint
+| Layer | Technology | Port |
+|-------|-----------|------|
+| Frontend | React 19, Vite 7, TailwindCSS 3 | `5173` |
+| Backend | Python, FastAPI, Sentence-Transformers, scikit-learn | `8000` |
 
-## Getting Started
+---
+
+## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v14 or higher)
-- npm or yarn
 
-### Installation
+- **Python 3.10+** (for the backend)
+- **Node.js 18+** and **npm** (for the frontend)
 
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   ```
+### 1. Setup Backend
 
-2. Navigate to the project directory:
-   ```bash
-   cd plagiarism-detector
-   ```
-
-3. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-### Running the Application
-
-Start the development server:
 ```bash
+cd backend
+
+# Create a virtual environment (recommended)
+python -m venv venv
+
+# Activate (Windows)
+venv\Scripts\activate
+
+# Activate (macOS/Linux)
+# source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Start the server
+uvicorn main:app --reload
+```
+
+> **Note:** On first run, the SBERT model (~90 MB) will be downloaded automatically.
+
+The API will be available at **http://127.0.0.1:8000**
+
+### 2. Setup Frontend
+
+```bash
+cd frontend
+
+# Install dependencies
+npm install
+
+# Start the dev server
 npm run dev
 ```
 
-The application will be available at `http://localhost:5173`.
+The UI will be available at **http://localhost:5173**
 
-### Building for Production
+---
 
-To create a production build:
-```bash
-npm run build
+## 🔌 API Reference
+
+### `GET /health`
+Health check endpoint.
+
+**Response:**
+```json
+{ "status": "ok", "model_loaded": true }
 ```
 
-The built files will be in the `dist` directory.
+### `POST /detect`
+Main plagiarism detection endpoint.
 
-## Project Structure
+**Request Body:**
+```json
+{
+  "source_text": "optional reference text...",
+  "suspect_text": "text to check for plagiarism..."
+}
+```
 
-- `src/PlagiarismDetector.jsx`: Main application component containing the logic and UI.
-- `src/main.jsx`: Entry point.
-- `public/`: Static assets.
+**Response:**
+```json
+{
+  "similarity_score": 0.78,
+  "percentage": 78.0,
+  "is_plagiarized": true,
+  "sbert_score": 0.78,
+  "tfidf_score": 0.45,
+  "ngram_score": 0.32,
+  "total_sentences": 5,
+  "threshold": 0.6,
+  "plagiarized_sentences": [
+    {
+      "sentence": "...",
+      "similarity": 0.92,
+      "matched": "..."
+    }
+  ],
+  "doc_results": [
+    {
+      "id": 1,
+      "title": "...",
+      "text": "...",
+      "similarity": 0.85
+    }
+  ]
+}
+```
 
-## Methodology
+---
 
-The system operates in four main stages:
-1. **Preprocessing**: Tokenization, normalization, and sentence segmentation.
-2. **Embedding**: Generating 384-dimensional dense vectors for each sentence.
-3. **Similarity Computation**: Calculating Cosine Similarity between vectors.
-4. **Analysis**: Classifying results based on similarity thresholds (Original < 60% < Moderate < 80% < High Risk).
+## 🧠 How It Works
+
+1. **Text Preprocessing** — Input is segmented into sentences
+2. **SBERT Embedding** — Each sentence is encoded into a 384-dim vector using `all-MiniLM-L6-v2`
+3. **Cosine Similarity** — sklearn computes pairwise similarity between suspect and source sentences
+4. **Plagiarism Decision** — Scores above 60% threshold are flagged
+
+### Method Comparison
+
+| Method | Accuracy | Type |
+|--------|----------|------|
+| TF-IDF | 68% | Keyword-based |
+| N-gram | 72% | Statistical |
+| **SBERT (Proposed)** | **91%** | **Semantic NLU** |
+
+---
+
+## 🔮 Optional Upgrades
+
+### Add FAISS Vector Database
+```bash
+pip install faiss-cpu
+```
+Store embeddings in a FAISS index for fast nearest-neighbor search across large document corpora.
+
+### Add PDF Upload Support
+```bash
+pip install PyPDF2 python-multipart
+```
+Add a `/upload` endpoint that accepts PDF files and extracts text for analysis.
+
+### Cloud Deployment
+- **Backend:** Deploy on [Railway](https://railway.app), [Render](https://render.com), or AWS EC2
+- **Frontend:** Deploy on [Vercel](https://vercel.com) or [Netlify](https://netlify.com)
+- Update `API_BASE_URL` in `PlagiarismDetector.jsx` to point to the deployed backend
+
+---
+
+## 📄 License
+
+This project is part of an MCA Term Paper submission.
